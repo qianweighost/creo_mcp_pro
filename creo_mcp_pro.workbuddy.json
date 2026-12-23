@@ -1,0 +1,2 @@
+{"mcpServers":{"creo_mcp_pro":{"type":"stdio","command":"python","args":["creo_mcp_pro.py"],"cwd":".","timeout":180000}}}
+
