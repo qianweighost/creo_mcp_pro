@@ -2,12 +2,34 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
 import venv
 from pathlib import Path
+
+
+def read_version(base: Path) -> str:
+    version_file = base / "VERSION"
+    if version_file.is_file():
+        value = version_file.read_text("utf-8").strip()
+        if value:
+            return value
+    for candidate in (base / "runtime" / "creo_mcp_pro.py", base / "creo_mcp_pro.py"):
+        if candidate.is_file():
+            match = re.search(r"^__version__\s*=\s*['\"]([^'\"]+)['\"]", candidate.read_text("utf-8"), re.MULTILINE)
+            if match:
+                return match.group(1)
+    raise RuntimeError(f"Cannot determine version: missing {version_file} and no __version__ in creo_mcp_pro.py")
+
+
+VERSION = read_version(Path(__file__).resolve().parent)
+
+
+def app_dir(home: Path) -> Path:
+    return home / "AppData/Local/creo_mcp_pro" / VERSION
 
 
 def backup(path: Path) -> None:
@@ -17,9 +39,11 @@ def backup(path: Path) -> None:
 
 def install(mode: str) -> None:
     home = Path.home()
-    app = home / "AppData/Local/creo_mcp_pro/1.4.0"
+    app = app_dir(home)
     runtime = app / "runtime"
     source = Path(__file__).resolve().parent / "runtime"
+    if not source.is_dir():
+        raise SystemExit(f"runtime directory not found next to install.py: {source}")
     app.mkdir(parents=True, exist_ok=True)
     if not runtime.exists():
         shutil.copytree(source, runtime)
